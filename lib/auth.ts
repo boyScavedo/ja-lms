@@ -38,7 +38,7 @@ export function verifyToken(token: string): boolean {
 export async function isAdmin(): Promise<boolean> {
   const { cookies } = await import("next/headers");
   const jar = await cookies();
-  const token = jar.get("admin_token")?.value;
+  const token = jar.get("auth_token")?.value;
   if (!token) return false;
   return verifyToken(token);
 }

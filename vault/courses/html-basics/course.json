@@ -1,0 +1,7 @@
+{
+  "title": "HTML Basics: From Hypertext to Forms",
+  "description": "Learn how HyperText Markup Language works from the ground up — document structure, semantic elements, links, media, and forms with GET, POST, PUT, PATCH, and DELETE methods.",
+  "totalXP": 500,
+  "icon": "🌐",
+  "tags": ["html", "web", "forms", "http", "frontend"]
+}

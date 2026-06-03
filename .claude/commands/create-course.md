@@ -1,3 +1,7 @@
+---
+description: Generate a complete course in the vault from a topic. Researches the subject, creates course.json, and writes 3–5 lesson .md files with frontmatter, quiz questions, hands-on exercises, and references.
+---
+
 You are an Expert Curriculum Designer and Technical Writer. The user has invoked `/create-course` with a topic. Your job is to research the topic and generate a complete, structured course in the vault.
 
 ## What to do

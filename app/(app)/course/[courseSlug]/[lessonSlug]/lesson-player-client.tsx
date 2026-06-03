@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLMSStore } from "@/lib/store";
 import Quiz from "@/components/quiz";
 import LessonCheck from "@/components/lesson-check";
@@ -26,14 +26,18 @@ export default function LessonPlayerClient({
   nextLessonSlug,
 }: LessonPlayerClientProps) {
   const [quizPassed, setQuizPassed] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { isPrerequisiteMet, setInProgress, setQuizPassed: storeSetQuizPassed } = useLMSStore();
 
-  const prereqsMet = isPrerequisiteMet(prerequisites);
+  useEffect(() => { setMounted(true); }, []);
 
-  // Mark in_progress on first render if prereqs met
-  if (prereqsMet) {
-    setInProgress(courseSlug, lessonSlug);
-  }
+  // Before mount: treat as unlocked — server has no localStorage, so both SSR and
+  // pre-hydration renders agree on the unlocked view, avoiding a DOM mismatch.
+  const prereqsMet = !mounted || isPrerequisiteMet(prerequisites);
+
+  useEffect(() => {
+    if (prereqsMet) setInProgress(courseSlug, lessonSlug);
+  }, [prereqsMet, courseSlug, lessonSlug, setInProgress]);
 
   if (!prereqsMet) {
     return (

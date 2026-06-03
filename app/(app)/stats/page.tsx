@@ -1,99 +1,62 @@
+export const dynamic = "force-dynamic";
+
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { db } from "@/db";
-import { lessonProgress, quizAttempts, activityLog, users } from "@/db/schema";
+import { lessonProgress, activityLog, users } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { getCourses } from "@/lib/vault-parser";
 import { formatDate } from "@/lib/utils";
 import { FadeUp, StaggerContainer, StaggerItem } from "@/components/animated-section";
 
-export const metadata: Metadata = {
-  title: "Stats",
-};
+export const metadata: Metadata = { title: "Stats" };
 
-export const dynamic = "force-dynamic";
+// No force-dynamic — let Suspense handle streaming instead
 
-async function getStats() {
-  try {
-    const [user, progress, recentActivity] = await Promise.all([
-      db.select().from(users).where(eq(users.id, 1)).limit(1),
-      db.select().from(lessonProgress).where(eq(lessonProgress.userId, 1)),
-      db
-        .select()
-        .from(activityLog)
-        .where(eq(activityLog.userId, 1))
-        .orderBy(desc(activityLog.createdAt))
-        .limit(20),
-    ]);
-
-    return { user: user[0] ?? null, progress, recentActivity };
-  } catch {
-    return { user: null, progress: [], recentActivity: [] };
-  }
-}
-
-export default async function StatsPage() {
-  const { user, progress, recentActivity } = await getStats();
+async function StatsContent() {
   const courses = getCourses();
 
-  const completedLessons = progress.filter((p) => p.status === "completed");
-  const totalEarned = completedLessons.reduce((sum, p) => sum + p.xpEarned, 0);
+  const [user, progress, recentActivity] = await Promise.all([
+    db.select().from(users).where(eq(users.id, 1)).limit(1),
+    db.select().from(lessonProgress).where(eq(lessonProgress.userId, 1)),
+    db
+      .select()
+      .from(activityLog)
+      .where(eq(activityLog.userId, 1))
+      .orderBy(desc(activityLog.createdAt))
+      .limit(20),
+  ]);
+
+  const u = user[0] ?? null;
+  const completed = progress.filter((p) => p.status === "completed");
+  const totalEarned = completed.reduce((s, p) => s + p.xpEarned, 0);
+  const scoredLessons = completed.filter((p) => p.quizScore != null);
   const avgQuizScore =
-    completedLessons.filter((p) => p.quizScore != null).length > 0
-      ? completedLessons
-          .filter((p) => p.quizScore != null)
-          .reduce((sum, p) => sum + (p.quizScore ?? 0), 0) /
-        completedLessons.filter((p) => p.quizScore != null).length
+    scoredLessons.length > 0
+      ? scoredLessons.reduce((s, p) => s + (p.quizScore ?? 0), 0) / scoredLessons.length
       : null;
 
-  // Per-course breakdown
   const courseBreakdown = courses.map((course) => {
     const cp = progress.filter((p) => p.courseSlug === course.slug);
     const done = cp.filter((p) => p.status === "completed").length;
-    const earned = cp.reduce((sum, p) => sum + p.xpEarned, 0);
+    const earned = cp.reduce((s, p) => s + p.xpEarned, 0);
     return { course, done, earned };
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-14 w-full space-y-10">
-      <FadeUp>
-        <div className="space-y-2">
-          <p className="text-[10px] font-mono text-[#d4f600] uppercase tracking-widest">~/stats</p>
-          <h1 className="font-black text-4xl text-[#e0e0e0] font-mono">
-            learning<span className="text-[#d4f600]">_</span>stats
-          </h1>
-        </div>
-      </FadeUp>
-
+    <div className="space-y-10">
       {/* Top metrics */}
-      <FadeUp delay={1}>
+      <FadeUp>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            {
-              label: "total xp",
-              value: (user?.totalXP ?? totalEarned).toLocaleString(),
-              accent: true,
-            },
-            {
-              label: "lessons done",
-              value: completedLessons.length,
-              accent: false,
-            },
-            {
-              label: "streak",
-              value: `${user?.streak ?? 0}d`,
-              accent: false,
-            },
-            {
-              label: "best streak",
-              value: `${user?.longestStreak ?? 0}d`,
-              accent: false,
-            },
+            { label: "total xp", value: (u?.totalXP ?? totalEarned).toLocaleString(), accent: true },
+            { label: "lessons done", value: completed.length, accent: false },
+            { label: "streak", value: `${u?.streak ?? 0}d`, accent: false },
+            { label: "best streak", value: `${u?.longestStreak ?? 0}d`, accent: false },
           ].map(({ label, value, accent }) => (
             <div key={label} className="border border-[#1a1a1a] rounded-[2px] p-4 space-y-1">
               <p className="text-[10px] font-mono text-[#555] uppercase tracking-widest">{label}</p>
-              <p
-                className={`font-black text-2xl font-mono ${accent ? "text-[#d4f600]" : "text-[#e0e0e0]"}`}
-              >
+              <p className={`font-black text-2xl font-mono ${accent ? "text-[#d4f600]" : "text-[#e0e0e0]"}`}>
                 {value}
               </p>
             </div>
@@ -102,7 +65,7 @@ export default async function StatsPage() {
       </FadeUp>
 
       {avgQuizScore !== null && (
-        <FadeUp delay={2}>
+        <FadeUp delay={1}>
           <div className="border border-[#1a1a1a] rounded-[2px] p-4 flex items-center gap-6">
             <div className="space-y-0.5">
               <p className="text-[10px] font-mono text-[#555] uppercase tracking-widest">avg quiz score</p>
@@ -112,10 +75,7 @@ export default async function StatsPage() {
               </p>
             </div>
             <div className="flex-1 h-2 bg-[#1a1a1a] rounded-[1px] overflow-hidden">
-              <div
-                className="h-full progress-bar"
-                style={{ width: `${Math.round(avgQuizScore * 100)}%` }}
-              />
+              <div className="h-full progress-bar" style={{ width: `${Math.round(avgQuizScore * 100)}%` }} />
             </div>
           </div>
         </FadeUp>
@@ -130,10 +90,7 @@ export default async function StatsPage() {
         </FadeUp>
         <StaggerContainer className="space-y-2">
           {courseBreakdown.map(({ course, done, earned }) => {
-            const pct =
-              course.lessons.length > 0
-                ? Math.round((done / course.lessons.length) * 100)
-                : 0;
+            const pct = course.lessons.length > 0 ? Math.round((done / course.lessons.length) * 100) : 0;
             return (
               <StaggerItem key={course.slug}>
                 <div className="border border-[#1a1a1a] rounded-[2px] p-4 space-y-3">
@@ -143,8 +100,7 @@ export default async function StatsPage() {
                       <span className="font-mono text-sm text-[#e0e0e0]">{course.meta.title}</span>
                     </div>
                     <span className="font-mono text-xs text-[#555]">
-                      {done}/{course.lessons.length} ·{" "}
-                      <span className="text-[#d4f600]">{earned} XP</span>
+                      {done}/{course.lessons.length} · <span className="text-[#d4f600]">{earned} XP</span>
                     </span>
                   </div>
                   <div className="h-1 bg-[#1a1a1a] rounded-[1px] overflow-hidden">
@@ -157,7 +113,6 @@ export default async function StatsPage() {
         </StaggerContainer>
       </section>
 
-      {/* Recent activity */}
       {recentActivity.length > 0 && (
         <section className="space-y-4">
           <FadeUp>
@@ -173,15 +128,11 @@ export default async function StatsPage() {
                     <span className="text-[10px] font-mono text-[#555] w-24 shrink-0">
                       {formatDate(event.createdAt)}
                     </span>
-                    <span
-                      className={`text-xs font-mono ${
-                        event.type === "lesson_complete"
-                          ? "text-[#d4f600]"
-                          : event.type === "quiz_fail"
-                          ? "text-red-400"
-                          : "text-[#666]"
-                      }`}
-                    >
+                    <span className={`text-xs font-mono ${
+                      event.type === "lesson_complete" ? "text-[#d4f600]"
+                      : event.type === "quiz_fail" ? "text-red-400"
+                      : "text-[#666]"
+                    }`}>
                       {event.type.replace(/_/g, " ")}
                     </span>
                     {event.lessonSlug && (
@@ -204,6 +155,45 @@ export default async function StatsPage() {
           </StaggerContainer>
         </section>
       )}
+    </div>
+  );
+}
+
+function StatsSkeleton() {
+  return (
+    <div className="space-y-10">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="border border-[#1a1a1a] rounded-[2px] p-4 space-y-2 animate-pulse">
+            <div className="h-2 w-16 bg-[#1a1a1a] rounded" />
+            <div className="h-7 w-12 bg-[#1a1a1a] rounded" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-2">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="border border-[#1a1a1a] rounded-[2px] p-4 h-20 animate-pulse" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function StatsPage() {
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-14 w-full space-y-10">
+      <FadeUp>
+        <div className="space-y-2">
+          <p className="text-[10px] font-mono text-[#d4f600] uppercase tracking-widest">~/stats</p>
+          <h1 className="font-black text-4xl text-[#e0e0e0] font-mono">
+            learning<span className="text-[#d4f600]">_</span>stats
+          </h1>
+        </div>
+      </FadeUp>
+
+      <Suspense fallback={<StatsSkeleton />}>
+        <StatsContent />
+      </Suspense>
     </div>
   );
 }

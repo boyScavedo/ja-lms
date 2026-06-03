@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 const links = [
@@ -12,7 +12,14 @@ const links = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-[#1a1a1a] bg-[#0a0a0a]/95 backdrop-blur-sm">
@@ -44,12 +51,12 @@ export default function Navbar() {
         </ul>
 
         <div className="hidden md:flex items-center gap-3">
-          <Link
-            href="/admin"
-            className="rounded-[2px] border border-[#2a2a2a] text-[#555] px-3 py-1.5 text-xs font-mono hover:border-[#555] hover:text-[#999] transition-colors"
+          <button
+            onClick={logout}
+            className="rounded-[2px] border border-[#2a2a2a] text-[#555] px-3 py-1.5 text-xs font-mono hover:border-red-500/30 hover:text-red-400 transition-colors"
           >
-            admin
-          </Link>
+            logout
+          </button>
         </div>
 
         <button
@@ -78,13 +85,12 @@ export default function Navbar() {
               </li>
             ))}
             <li className="pt-2">
-              <Link
-                href="/admin"
-                onClick={() => setOpen(false)}
-                className="inline-block rounded-[2px] border border-[#2a2a2a] text-[#555] px-4 py-1.5 text-xs font-mono"
+              <button
+                onClick={() => { setOpen(false); logout(); }}
+                className="inline-block rounded-[2px] border border-[#2a2a2a] text-[#555] px-4 py-1.5 text-xs font-mono hover:text-red-400 hover:border-red-500/30 transition-colors"
               >
-                admin
-              </Link>
+                logout
+              </button>
             </li>
           </ul>
         </div>

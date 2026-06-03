@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLMSStore } from "@/lib/store";
@@ -30,9 +30,18 @@ export default function LessonCheck({
   const [xpEarned, setXpEarned] = useState(0);
   const [showXp, setShowXp] = useState(false);
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
   const { markLessonComplete, registerFailedAttempt, getLessonState } = useLMSStore();
 
-  const lessonState = getLessonState(courseSlug, lessonSlug);
+  const _lessonState = getLessonState(courseSlug, lessonSlug);
+  // Before mount: use empty defaults so SSR and pre-hydration renders match.
+  // Zustand persist loads localStorage synchronously, so without this guard the
+  // client would render persisted data during hydration while the server rendered empty.
+  const lessonState = mounted
+    ? _lessonState
+    : { status: "available" as const, attempts: 0, xpEarned: 0, quizPassed: false };
   const alreadyComplete = lessonState.status === "completed";
 
   const handleWorked = useCallback(async () => {

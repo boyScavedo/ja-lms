@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/db";
@@ -7,8 +9,6 @@ import { getCourses } from "@/lib/vault-parser";
 import { formatDate } from "@/lib/utils";
 import { FadeUp, StaggerContainer, StaggerItem } from "@/components/animated-section";
 import LogoutButton from "./logout-button";
-
-export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const admin = await isAdmin();

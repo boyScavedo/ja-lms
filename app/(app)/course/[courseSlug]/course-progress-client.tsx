@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useLMSStore } from "@/lib/store";
 
 interface CourseProgressClientProps {
@@ -13,9 +14,13 @@ export default function CourseProgressClient({
   totalLessons,
   totalXP,
 }: CourseProgressClientProps) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
   const { courseProgress } = useLMSStore();
 
-  const courseLessons = courseProgress[courseSlug] ?? {};
+  // Before mount: use empty object so SSR and pre-hydration render the same 0% state.
+  const courseLessons = mounted ? (courseProgress[courseSlug] ?? {}) : {};
   const completed = Object.values(courseLessons).filter(
     (l) => l.status === "completed"
   ).length;

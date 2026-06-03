@@ -29,19 +29,28 @@ async function verifyAdminToken(token: string): Promise<boolean> {
   return crypto.subtle.verify("HMAC", key, sigBytes, data);
 }
 
+const PUBLIC_PATHS = ["/login", "/api/auth/login"];
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const token = req.cookies.get("admin_token")?.value;
-    if (!token || !(await verifyAdminToken(token))) {
-      return NextResponse.redirect(new URL("/admin/login", req.url));
-    }
+  // Allow public paths and Next.js internals
+  if (
+    PUBLIC_PATHS.some((p) => pathname.startsWith(p)) ||
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/favicon")
+  ) {
+    return NextResponse.next();
+  }
+
+  const token = req.cookies.get("auth_token")?.value;
+  if (!token || !(await verifyAdminToken(token))) {
+    return NextResponse.redirect(new URL("/login", req.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

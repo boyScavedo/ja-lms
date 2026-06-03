@@ -1,9 +1,9 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-export const dynamic = "force-dynamic";
 
 export default function AdminLoginPage() {
   const [password, setPassword] = useState("");

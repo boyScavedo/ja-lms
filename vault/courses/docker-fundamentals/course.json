@@ -1,0 +1,7 @@
+{
+  "title": "Docker Fundamentals",
+  "description": "Learn containerization from scratch. Build, ship, and run applications using Docker.",
+  "totalXP": 400,
+  "icon": "🐳",
+  "tags": ["docker", "devops", "containers", "infrastructure"]
+}
